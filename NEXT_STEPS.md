@@ -14,6 +14,13 @@ and saves it back. Bot token + chat ids are GitHub secrets (`gh secret set -f .e
 - Public repos: GitHub pauses scheduled workflows after 60 days without activity and emails you;
   re-enable on the Actions tab (or push any commit).
 
+## Room list (Telegram Mini App)
+https://oussama-m4hjbi.github.io/roomfinder/ (GitHub Pages, rebuilt by every run from `site/index.html` +
+`rooms.json`, rooms seen in the last 14 days). The bot's **Rooms** menu button opens it inside Telegram
+(set with `python run.py --set-menu`). Filters: city, town, max price, new only, has price, saved, hidden;
+sort newest/cheapest. Saved/hidden are per phone (localStorage). Alerts carry an "Open <city> list" button.
+Alerts: ≤3 new in a city per run = one message each (with photo); more = one grouped message.
+
 ## Search
 Areas are `[[area]]` blocks in `config.toml` (name, region, province, towns, sources, optional
 max_price / gender / notify). Active (Dalmine dropped 2026-12-22):

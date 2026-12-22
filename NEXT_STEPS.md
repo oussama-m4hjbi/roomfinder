@@ -40,6 +40,6 @@ To add someone: they send /start to @Daarii_bot, then `python run.py --chats` sh
 - UniBg residences (via Verdi, Dalmine): call opens in July each year.
 
 ## Next
-1. Second person: they /start the bot -> add their id to the TELEGRAM_CHATS secret
+1. (done) Bassem gets all alerts too (TELEGRAM_CHATS=me,bassem)
 2. More places? Add `[[area]]` blocks
 3. Gender filter if wanted

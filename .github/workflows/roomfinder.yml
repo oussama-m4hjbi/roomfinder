@@ -1,0 +1,58 @@
+# Runs the room finder on GitHub's servers, so your PC can stay off.
+# The SQLite database (rooms already seen) is kept on the "state" branch between runs.
+name: roomfinder
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # every 30 min (UTC); GitHub may start it a few minutes late
+  workflow_dispatch:          # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write             # to save the database to the state branch
+
+concurrency:
+  group: roomfinder           # never two runs at once
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Load saved state
+        run: |
+          mkdir -p data
+          if git fetch -q --depth=1 origin state; then
+            git show FETCH_HEAD:rooms.db > data/rooms.db
+          else
+            echo "no saved state yet: every area will start with a summary"
+          fi
+
+      - name: Find rooms
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHATS: ${{ secrets.TELEGRAM_CHATS }}
+        run: python run.py
+
+      - name: Save state
+        if: always()
+        run: |
+          [ -f data/rooms.db ] || exit 0
+          tmp=$(mktemp -d)
+          cp data/rooms.db "$tmp/"
+          cd "$tmp"
+          git init -q -b state
+          git add rooms.db
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "state $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" state

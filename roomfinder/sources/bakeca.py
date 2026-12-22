@@ -12,6 +12,7 @@ from ..models import Listing, price_from_text, slug
 
 log = logging.getLogger(__name__)
 SEARCH = "https://{province}.bakeca.it/annunci/offro-camera/luogo/{town}/"
+_blocked = False  # Bakeca refuses some networks (e.g. GitHub's servers): stop trying for this run
 
 
 def _parse(d: dict) -> Listing | None:
@@ -42,6 +43,9 @@ def _parse(d: dict) -> Listing | None:
 
 def fetch(area: dict, delay: float) -> list[Listing] | None:
     """Returns the listings, or None if every request failed (so nothing gets seeded)."""
+    global _blocked
+    if _blocked:
+        return None
     out: list[Listing] = []
     ok = False
     with FetcherSession(impersonate="chrome") as session:
@@ -57,6 +61,10 @@ def fetch(area: dict, delay: float) -> list[Listing] | None:
             if page.status == 404:  # no rooms in this town right now
                 ok = True
                 continue
+            if page.status == 403:
+                log.warning("bakeca: blocked (HTTP 403), skipping Bakeca for the rest of this run")
+                _blocked = True
+                return out or None
             if page.status != 200:
                 log.warning("bakeca %s: HTTP %s, skipped", town, page.status)
                 continue

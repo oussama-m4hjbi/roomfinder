@@ -17,6 +17,7 @@ max_price = 500            # € per month (listings with no price are kept and 
 room = "single"            # "single" = only single rooms / doppia uso singola; "any" = all rooms
 gender = "any"             # "any", "uomini" (hide women-only rooms) or "donne" (hide men-only rooms)
 delay_seconds = 4          # pause between requests to the same site
+site_url = "https://oussama-m4hjbi.github.io/roomfinder/"   # the room list (Telegram "Rooms" button)
 
 # Dalmine was removed on 2026-12-22 (no longer searched).
 

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rooms</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f2f5);
+    --text: var(--tg-theme-text-color, #16161a);
+    --hint: var(--tg-theme-hint-color, #80808a);
+    --link: var(--tg-theme-link-color, #2a7ae2);
+    --accent: var(--tg-theme-button-color, #2a7ae2);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --line: color-mix(in srgb, var(--hint) 22%, transparent);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.tg) {
+      --bg: #17171c; --bg2: #0f0f13; --text: #ececf1; --hint: #8c8c99; --link: #6aa8ff; --accent: #4a8ff0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg2); color: var(--text);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+    padding: 10px 12px 8px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 8px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .tab[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .tab small { opacity: .7; margin-left: 4px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row + .row { margin-top: 8px; }
+  select, input[type=search] { font: inherit; font-size: 14px; color: var(--text); background: var(--bg2);
+    border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-width: 0; }
+  input[type=search] { flex: 1 1 140px; }
+  .price { flex: 1 1 180px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .price input { flex: 1; accent-color: var(--accent); }
+  .price output { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; padding: 5px 10px;
+    border-radius: 999px; border: 1px solid var(--line); cursor: pointer; user-select: none; }
+  .chip input { display: none; }
+  .chip:has(input:checked) { background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border-color: var(--accent); color: var(--text); }
+  .meta { color: var(--hint); font-size: 13px; padding: 8px 14px 0; }
+  main { padding: 8px 10px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 760px; margin: 0 auto; }
+  .card { background: var(--bg); border-radius: 14px; display: flex; gap: 10px; padding: 10px;
+    border: 1px solid var(--line); }
+  .thumb { flex: none; width: 92px; height: 92px; border-radius: 10px; background: var(--bg2) center/cover;
+    display: grid; place-items: center; color: var(--hint); font-size: 26px; }
+  .body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .top { display: flex; align-items: baseline; gap: 8px; }
+  .eur { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+  .badge.drop { background: color-mix(in srgb, #1aa260 18%, transparent); color: #1aa260; }
+  .title { color: var(--text); text-decoration: none; font-weight: 500; overflow: hidden; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .sub { color: var(--hint); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .actions { margin-top: auto; display: flex; gap: 6px; }
+  .actions button { font: inherit; font-size: 13px; background: var(--bg2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  .actions button.on { color: #e0a800; border-color: #e0a800; }
+  .actions .open { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .empty { text-align: center; color: var(--hint); padding: 40px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="tabs" id="tabs" role="group" aria-label="City"></div>
+  <div class="row">
+    <input type="search" id="q" placeholder="Search" aria-label="Search">
+    <select id="town" aria-label="Town"></select>
+    <select id="sort" aria-label="Sort">
+      <option value="new">Newest</option>
+      <option value="cheap">Cheapest</option>
+    </select>
+  </div>
+  <div class="row">
+    <label class="price">Max <input type="range" id="max" min="150" max="700" step="25"><output id="maxOut"></output></label>
+  </div>
+  <div class="row">
+    <label class="chip"><input type="checkbox" id="newOnly"> 🆕 New only</label>
+    <label class="chip"><input type="checkbox" id="priced"> Has price</label>
+    <label class="chip"><input type="checkbox" id="saved"> ★ Saved</label>
+    <label class="chip"><input type="checkbox" id="showHidden"> Show hidden</label>
+  </div>
+</header>
+<div class="meta" id="meta">Loading…</div>
+<main id="list"></main>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg && tg.initData) { document.documentElement.classList.add("tg"); tg.ready(); tg.expand(); }
+
+const $ = id => document.getElementById(id);
+const store = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+let data = { rooms: [], areas: [] };
+let saved = new Set(store.get("saved", []));
+let hidden = new Set(store.get("hidden", []));
+const state = Object.assign({ area: "All", town: "", sort: "new", max: 700, newOnly: false, priced: false,
+                              saved: false, showHidden: false, q: "" }, store.get("filters", {}));
+const hashArea = new URLSearchParams(location.hash.slice(1)).get("area");
+if (hashArea) state.area = hashArea;
+
+const DAY = 86400000;
+const parse = s => s ? new Date(s.replace(" ", "T")) : null;
+function isNew(r) {
+  const posted = parse(r.posted), first = parse(r.first_seen);
+  return (posted && Date.now() - posted < 3 * DAY) || (first && Date.now() - first < DAY && !r.seeded);
+}
+// for "Newest": the post date, else when the watcher caught it; rooms already online at the first run go last
+const when = r => parse(r.posted) || (r.seeded ? new Date(0) : parse(r.first_seen));
+function ago(d) {
+  if (!d) return "";
+  const m = Math.round((Date.now() - d) / 60000);
+  if (m < 60) return `${Math.max(m, 1)} min ago`;
+  if (m < 1440) return `${Math.round(m / 60)} h ago`;
+  return `${Math.round(m / 1440)} d ago`;
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function areaMax(name) {
+  const a = data.areas.find(a => a.name === name);
+  return a ? a.max_price : Math.max(...data.areas.map(a => a.max_price), 500);
+}
+
+function renderTabs() {
+  const names = ["All", ...data.areas.map(a => a.name)];
+  if (!names.includes(state.area)) state.area = "All";
+  $("tabs").innerHTML = names.map(n => {
+    const count = data.rooms.filter(r => (n === "All" || r.area === n) && !hidden.has(r.id)).length;
+    return `<button class="tab" aria-pressed="${n === state.area}" data-area="${esc(n)}">${esc(n)}<small>${count}</small></button>`;
+  }).join("");
+}
+
+function renderTowns() {
+  const towns = [...new Set(data.rooms.filter(r => state.area === "All" || r.area === state.area).map(r => r.town))].sort();
+  if (!towns.includes(state.town)) state.town = "";
+  $("town").innerHTML = `<option value="">All towns</option>` +
+    towns.map(t => `<option ${t === state.town ? "selected" : ""}>${esc(t)}</option>`).join("");
+}
+
+function render() {
+  store.set("filters", { ...state, area: state.area });
+  const cap = areaMax(state.area === "All" ? null : state.area);
+  $("max").max = Math.max(cap, 300);
+  if (state.max > $("max").max) state.max = +$("max").max;
+  $("max").value = state.max;
+  $("maxOut").value = `€${state.max}`;
+  for (const k of ["newOnly", "priced", "saved", "showHidden"]) $(k).checked = state[k];
+  $("sort").value = state.sort;
+
+  const q = state.q.trim().toLowerCase();
+  let rows = data.rooms.filter(r =>
+    (state.area === "All" || r.area === state.area) &&
+    (!state.town || r.town === state.town) &&
+    (r.price == null ? !state.priced : r.price <= state.max) &&
+    (!state.newOnly || isNew(r)) &&
+    (!state.saved || saved.has(r.id)) &&
+    (state.showHidden || !hidden.has(r.id)) &&
+    (!q || (r.title + " " + r.town).toLowerCase().includes(q)));
+  rows.sort(state.sort === "cheap"
+    ? (a, b) => (a.price ?? 1e9) - (b.price ?? 1e9)
+    : (a, b) => when(b) - when(a));
+
+  const updated = data.updated ? ago(new Date(data.updated)) : "";
+  $("meta").textContent = `${rows.length} room${rows.length === 1 ? "" : "s"}` + (updated ? ` · updated ${updated}` : "");
+  $("list").innerHTML = rows.length ? rows.map(card).join("") :
+    `<div class="empty">No rooms match these filters.</div>`;
+  renderTabs();
+}
+
+function card(r) {
+  const posted = parse(r.posted);
+  const age = posted ? "posted " + ago(posted) : (r.seeded ? "" : "found " + ago(parse(r.first_seen)));
+  const bits = [r.town, r.room_type, r.gender && r.gender !== "Ambosessi" ? r.gender : "", r.source].filter(Boolean);
+  return `<article class="card">
+    <div class="thumb" ${r.image ? `style="background-image:url('${esc(r.image)}')"` : ""}>${r.image ? "" : "🛏"}</div>
+    <div class="body">
+      <div class="top"><span class="eur">${r.price != null ? "€" + r.price : "€ ?"}</span>
+        ${isNew(r) ? `<span class="badge">NEW</span>` : ""}</div>
+      <a class="title" href="${esc(r.url)}" data-open="${esc(r.url)}">${esc(r.title)}</a>
+      <div class="sub">${esc(bits.join(" · "))}${age ? " · " + age : ""}</div>
+      <div class="actions">
+        <button class="open" data-open="${esc(r.url)}">Open</button>
+        <button data-save="${esc(r.id)}" class="${saved.has(r.id) ? "on" : ""}">${saved.has(r.id) ? "★ Saved" : "☆ Save"}</button>
+        <button data-hide="${esc(r.id)}">${hidden.has(r.id) ? "Unhide" : "Hide"}</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-area],[data-open],[data-save],[data-hide]");
+  if (!t) return;
+  if (t.dataset.area) { state.area = t.dataset.area; state.town = ""; renderTowns(); render(); return; }
+  if (t.dataset.open) {
+    e.preventDefault();
+    if (tg && tg.openLink) tg.openLink(t.dataset.open); else window.open(t.dataset.open, "_blank", "noopener");
+    return;
+  }
+  const toggle = (set, id, key) => { set.has(id) ? set.delete(id) : set.add(id); store.set(key, [...set]); };
+  if (t.dataset.save) toggle(saved, t.dataset.save, "saved");
+  if (t.dataset.hide) toggle(hidden, t.dataset.hide, "hidden");
+  tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
+  render();
+});
+$("q").addEventListener("input", e => { state.q = e.target.value; render(); });
+$("town").addEventListener("change", e => { state.town = e.target.value; render(); });
+$("sort").addEventListener("change", e => { state.sort = e.target.value; render(); });
+$("max").addEventListener("input", e => { state.max = +e.target.value; render(); });
+for (const k of ["newOnly", "priced", "saved", "showHidden"])
+  $(k).addEventListener("change", e => { state[k] = e.target.checked; render(); });
+
+fetch("rooms.json?" + Date.now()).then(r => r.json()).then(d => {
+  data = d;
+  if (!store.get("filters", null)) state.max = Math.max(...d.areas.map(a => a.max_price));
+  $("q").value = state.q;
+  renderTowns(); render();
+}).catch(() => { $("meta").textContent = "Couldn't load the room list. Try again in a minute."; });
+</script>
+</body>
+</html>

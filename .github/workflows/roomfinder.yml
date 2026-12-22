@@ -14,6 +14,8 @@ on:
 
 permissions:
   contents: write             # to save the database to the state branch
+  pages: write                # to publish the room list (GitHub Pages)
+  id-token: write
 
 concurrency:
   group: roomfinder           # never two runs at once
@@ -23,6 +25,9 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,3 +67,18 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "state $(date -u +%FT%TZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" state
+
+      - name: Build the room list page
+        if: always() && hashFiles('data/rooms.json') != ''
+        run: |
+          mkdir -p _site
+          cp site/index.html data/rooms.json _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        if: always() && hashFiles('data/rooms.json') != ''
+        with:
+          path: _site
+
+      - id: pages
+        uses: actions/deploy-pages@v4
+        if: always() && hashFiles('data/rooms.json') != ''

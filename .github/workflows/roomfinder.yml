@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "7,37 * * * *"   # every 30 min (UTC); GitHub may start it a few minutes late
   workflow_dispatch:          # "Run workflow" button on the Actions tab
+    inputs:
+      digest:
+        description: "Also send this person (name from TELEGRAM_CHATS, e.g. bassem) the full list per area"
+        required: false
+        default: ""
 
 permissions:
   contents: write             # to save the database to the state branch
@@ -42,7 +47,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_CHATS: ${{ secrets.TELEGRAM_CHATS }}
-        run: python run.py
+          DIGEST: ${{ inputs.digest }}
+        run: python run.py ${DIGEST:+--digest "$DIGEST"}
 
       - name: Save state
         if: always()

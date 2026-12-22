@@ -1,8 +1,8 @@
 # Room finder settings. Edit freely.
 #
 # Each [[area]] block is one place to search. To search somewhere else, copy a block,
-# change the name / province / towns, and save. A new area (or a new source in an area)
-# sends you one summary first, then only new rooms and price drops.
+# change the name / province / towns, and save. A new area, town or source sends you one
+# summary first, then only new rooms and price drops.
 #
 #   name      label used in alerts (and for  python run.py --area NAME)
 #   region    Subito region slug: lombardia, piemonte, emilia-romagna, veneto, lazio, toscana...
@@ -11,34 +11,22 @@
 #   sources   which sites to search: "subito", "bakeca"
 #   max_price / gender  optional, override the defaults below for this area only
 #   notify    optional: who gets this area's alerts, by the names in TELEGRAM_CHATS
-#             (e.g. notify = ["me", "friend"]). Leave it out and everyone gets them.
+#             (e.g. notify = ["me", "bassem"]). Leave it out and everyone gets them.
 
 max_price = 500            # € per month (listings with no price are kept and marked "?")
 room = "single"            # "single" = only single rooms / doppia uso singola; "any" = all rooms
 gender = "any"             # "any", "uomini" (hide women-only rooms) or "donne" (hide men-only rooms)
 delay_seconds = 4          # pause between requests to the same site
 
-[[area]]
-name = "Dalmine"
-region = "lombardia"
-province = "bergamo"
-towns = ["dalmine", "osio-sotto", "stezzano", "treviolo", "lallio", "levate", "osio-sopra", "curno"]
-sources = ["subito", "bakeca"]
-
-# --- Examples: remove the leading "# " from a block to turn it on -----------------
-
-# [[area]]
-# name = "Bergamo city"
-# region = "lombardia"
-# province = "bergamo"
-# towns = ["bergamo"]
-# sources = ["subito", "bakeca"]
+# Dalmine was removed on 2026-12-22 (no longer searched).
 
 [[area]]
 name = "Milano"
 region = "lombardia"
 province = "milano"
-towns = ["milano"]
+# city + towns on the metro / suburban lines around it
+towns = ["milano", "sesto-san-giovanni", "cinisello-balsamo", "cologno-monzese", "bresso", "segrate",
+         "san-donato-milanese", "rozzano", "assago", "corsico", "pero", "rho", "cernusco-sul-naviglio"]
 sources = ["subito", "bakeca"]
 max_price = 650
 
@@ -46,12 +34,22 @@ max_price = 650
 name = "Bologna"
 region = "emilia-romagna"
 province = "bologna"
-towns = ["bologna"]
+towns = ["bologna", "casalecchio-di-reno", "san-lazzaro-di-savena", "zola-predosa", "castel-maggiore",
+         "granarolo-dell-emilia", "calderara-di-reno", "anzola-dell-emilia", "pianoro"]
 sources = ["subito", "bakeca"]
 
 [[area]]
 name = "Ferrara"
 region = "emilia-romagna"
 province = "ferrara"
-towns = ["ferrara"]
+towns = ["ferrara", "cento", "vigarano-mainarda", "copparo"]
 sources = ["subito", "bakeca"]
+
+# --- Example: remove the leading "# " from each line to turn it on ----------------
+
+# [[area]]
+# name = "Bergamo city"
+# region = "lombardia"
+# province = "bergamo"
+# towns = ["bergamo"]
+# sources = ["subito", "bakeca"]

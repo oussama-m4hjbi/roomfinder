@@ -3,7 +3,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from .models import Listing
+from .models import Listing, slug
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS listings (
@@ -26,6 +26,22 @@ class DB:
                 and self.con.execute("SELECT 1 FROM listings WHERE source='subito'").fetchone()):
             self.mark_seeded("Dalmine", "subito")
             self.commit()
+        # (source, town) pairs we already hold listings for: those towns count as seeded
+        self.known_towns = {(src, slug(town)) for src, town in
+                            self.con.execute("SELECT DISTINCT source, town FROM listings")}
+
+    def town_seeded(self, area: str, source: str, town: str) -> bool:
+        return self.is_seeded(area, f"{source}:{town}") or (source, slug(town)) in self.known_towns
+
+    def area_listings(self, sources: list[str], towns: list[str], max_price: int | None) -> list[dict]:
+        """Everything stored for these towns, newest first-seen first."""
+        wanted = {slug(t) for t in towns}
+        rows = self.con.execute(
+            "SELECT source, title, url, town, price, posted, first_seen, last_seen FROM listings "
+            "WHERE source IN (%s) ORDER BY first_seen DESC" % ",".join("?" * len(sources)), sources)
+        cols = ("source", "title", "url", "town", "price", "posted", "first_seen", "last_seen")
+        return [r for r in (dict(zip(cols, row)) for row in rows)
+                if slug(r["town"]) in wanted and (r["price"] is None or not max_price or r["price"] <= max_price)]
 
     def is_seeded(self, area: str, source: str) -> bool:
         return self.con.execute("SELECT 1 FROM seeded WHERE area=? AND source=?",

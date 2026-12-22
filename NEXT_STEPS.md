@@ -7,6 +7,8 @@ and saves it back. Bot token + chat ids are GitHub secrets (`gh secret set -f .e
 
 - Change areas/settings: edit `config.toml`, commit, `git push`. The next run uses it.
 - Run now: Actions tab -> roomfinder -> "Run workflow", or `gh workflow run roomfinder.yml`
+- Full list per area to someone: "Run workflow" with digest = bassem, or
+  `gh workflow run roomfinder.yml -f digest=bassem` (🆕 = posted in the last 3 days or caught by the watcher)
 - Do **not** also run it on the PC (`install_task.ps1`): the local `data/rooms.db` is now out of date
   and would resend alerts. To test locally use `--dry-run` only.
 - Public repos: GitHub pauses scheduled workflows after 60 days without activity and emails you;
@@ -14,8 +16,10 @@ and saves it back. Bot token + chat ids are GitHub secrets (`gh secret set -f .e
 
 ## Search
 Areas are `[[area]]` blocks in `config.toml` (name, region, province, towns, sources, optional
-max_price / gender / notify). Active: **Dalmine** (8 towns, ≤€500), **Milano** (≤€650),
-**Bologna** (≤€500), **Ferrara** (≤€500). A new area/source is auto-seeded: one Telegram summary first.
+max_price / gender / notify). Active (Dalmine dropped 2026-12-22):
+**Milano** city + 12 hinterland towns (≤€650), **Bologna** + 8 towns (≤€500), **Ferrara** + Cento,
+Vigarano Mainarda, Copparo (≤€500). Seeding is per town: a new area, town or source starts with one
+Telegram summary, then only new rooms and price drops.
 
 ## People
 `.env` / secret `TELEGRAM_CHATS=me:<id>,friend:<id>` (older `TELEGRAM_CHAT_ID` = just "me").
